@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY ./server.py ./server.py
+COPY ./qna.json ./qna.json
 ENV CTF_HOST=0.0.0.0
 ENV CTF_PORT=3636
 # Idle timeout per recv in seconds. Empty = no timeout.
