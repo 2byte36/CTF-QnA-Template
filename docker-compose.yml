@@ -4,8 +4,10 @@ services:
     image: poros-foren-chall
     container_name: poros-foren-chall
     restart: unless-stopped
-    ports:
-      - "${CTF_PORT:-3636}:${CTF_PORT:-3636}"
+    network_mode: host
+    environment:
+      CTF_HOST: 0.0.0.0
+      CTF_PORT: 3636
     env_file:
       - .env
     deploy:
