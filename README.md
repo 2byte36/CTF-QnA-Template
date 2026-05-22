@@ -1,24 +1,23 @@
-# Forensics Q&A Challenge Template
+# CTF Q&A Challenge Template
 
-Template TCP server siap-pakai untuk bikin challenge CTF kategori **forensic** (atau kategori apapun) yang berbasis tanya-jawab berurutan. Peserta connect via `nc`, jawab pertanyaan satu per satu, dan dapat FLAG kalau semua benar.
+Template TCP server siap-pakai untuk membuat challenge CTF berbasis tanya-jawab berurutan. Peserta connect via `nc`, jawab pertanyaan satu per satu, dan dapat FLAG kalau semua benar.
 
-Cocok untuk: forensic Q&A (analisis pcap/disk/memory), trivia, miscellaneous challenge yang butuh validasi jawaban bertahap.
+Cocok untuk: forensic Q&A (analisis pcap/disk/memory), trivia, miscellaneous, atau kategori apapun yang butuh validasi jawaban bertahap.
 
 ## Fitur
 
-- **Threaded TCP server** stdlib Python (zero dependencies)
-- **QnA terpisah** di `qna.json` — edit pertanyaan tanpa nyentuh kode
-- **Rate limiter sliding-window per-IP** — mencegah brute-force script tanpa mengganggu peserta legit
-- **Idle timeout opsional** — auto-close koneksi yang menganggur
-- **Structured logging** — gampang di-grep untuk deteksi BF, tanpa bocorin jawaban
-- **Schema validation** untuk `qna.json` di startup — error caught early
-- **Container non-root** + `network_mode: host` (no port mapping overhead)
-- **Config lewat `.env`** — flag asli tidak ke-commit ke repo
+- Threaded TCP server berbasis stdlib Python — **zero dependencies**
+- Pertanyaan & jawaban di file JSON terpisah — edit tanpa nyentuh kode
+- Rate limiter sliding-window per-IP untuk mencegah brute-force
+- Idle timeout opsional per koneksi
+- Structured logging — gampang di-grep untuk monitoring, tanpa membocorkan jawaban
+- Schema validation untuk file QnA di startup
+- Container non-root, konfigurasi lewat `.env`
 
 ## Prasyarat
 
-- Docker & Docker Compose v2 (`docker compose version` ≥ 2.x), atau
-- Python 3.10+ (stdlib only, no pip install)
+- Docker & Docker Compose v2, atau
+- Python 3.10+ (stdlib only)
 
 ## Quick Start
 
@@ -28,20 +27,20 @@ git clone <repo-url> my-challenge && cd my-challenge
 
 # 2. Siapkan config
 cp .env.example .env
-# Edit .env, MINIMAL ganti CTF_FLAG ke flag asli kamu
+# Edit .env, minimal isi CTF_FLAG dengan flag asli kamu
 
 # 3. Edit pertanyaan
-nano qna.json   # ganti questions & answers
+nano qna.json
 
-# 4. (Optional) Edit banner di server.py kalau mau
+# 4. (Opsional) edit banner di server.py
 
-# 5. Build & jalankan
+# 5. Jalankan
 docker compose up -d --build
 
-# 6. Test koneksi
+# 6. Test
 nc localhost 3636
 
-# 7. Tail log
+# 7. Lihat log
 docker compose logs -f
 ```
 
@@ -51,21 +50,21 @@ Stop: `docker compose down`.
 
 ```
 .
-├── Dockerfile           # image runtime (python:3.12-slim, non-root user)
-├── docker-compose.yml   # orkestrasi: build, env_file, host network
+├── Dockerfile           # image runtime (python:3.12-slim, non-root)
+├── docker-compose.yml   # orkestrasi: build, env_file, port mapping
 ├── server.py            # TCP server + rate limiter + logging
-├── qna.json             # pertanyaan + jawaban (edit di sini)
-├── .env.example         # template config (di-commit)
-└── .env                 # config asli berisi flag (gitignored)
+├── qna.json             # daftar pertanyaan + jawaban
+├── .env.example         # template konfigurasi (di-commit)
+└── .env                 # konfigurasi aktif berisi flag (gitignored)
 ```
 
 ## Konfigurasi (`.env`)
 
-| Var | Default | Wajib? | Keterangan |
-|-----|---------|--------|------------|
-| `CTF_FLAG` | — | ✅ | Flag yang dikirim saat solve. Server refuse start kalau kosong. |
+| Var | Default | Wajib | Keterangan |
+|-----|---------|-------|------------|
+| `CTF_FLAG` | — | ✅ | Flag yang dikirim saat peserta menyelesaikan semua soal |
 | `CTF_HOST` | `0.0.0.0` | | Bind address di dalam container |
-| `CTF_PORT` | `3636` | | Bind port. Compose otomatis publish `host:container` dengan nilai sama. |
+| `CTF_PORT` | `3636` | | Bind port (sama untuk host & container) |
 | `CTF_QNA_FILE` | `qna.json` | | Path ke file pertanyaan |
 | `CTF_TIMEOUT` | *(kosong)* | | Idle timeout per recv dalam detik. Kosong = no timeout. |
 | `CTF_RATE_LIMIT` | `10` | | Max koneksi per IP dalam satu window |
@@ -73,7 +72,7 @@ Stop: `docker compose down`.
 
 ## Format `qna.json`
 
-Array of object. **Urutan dalam array = urutan pertanyaan ditampilkan ke peserta.** Semua field wajib, `num` harus unik.
+Array of object. **Urutan dalam array = urutan pertanyaan ditampilkan.** Semua field wajib, `num` harus unik.
 
 ```json
 [
@@ -96,21 +95,21 @@ Array of object. **Urutan dalam array = urutan pertanyaan ditampilkan ke peserta
 |-------|------|------------|
 | `num` | int | Nomor pertanyaan (ditampilkan ke peserta, harus unik) |
 | `question` | string | Teks pertanyaan |
-| `format` | string | Hint format jawaban (cosmetic, ditampilkan ke peserta) |
+| `format` | string | Hint format jawaban (cosmetic) |
 | `answer` | string | Jawaban benar. Matching case-insensitive setelah `strip()` |
 
-Validasi schema jalan saat container start — kalau ada field hilang, tipe salah, atau `num` duplikat, server gagal start dengan pesan jelas (no silent failure di tengah event).
+Validasi schema jalan saat container start — kalau ada field hilang, tipe salah, atau `num` duplikat, server gagal start dengan pesan jelas.
 
-### Perilaku peserta
+### Perilaku saat sesi berjalan
 
 - Jawaban benar → lanjut ke soal berikutnya
-- Jawaban salah → koneksi langsung di-close (peserta harus reconnect, kena rate limiter kalau spam)
+- Jawaban salah → koneksi ditutup; peserta harus reconnect (kena rate limiter kalau spam)
 - Ketik `exit` → keluar gracefully
-- Idle terlalu lama (kalau `CTF_TIMEOUT` di-set) → koneksi di-close
+- Idle melewati `CTF_TIMEOUT` (kalau di-set) → koneksi ditutup
 
-## Logging & Deteksi Brute Force
+## Logging & Monitoring
 
-Server log satu baris per event, format konsisten:
+Server log satu baris per event dengan format konsisten:
 
 ```
 [2026-05-22 10:00:00.123] [10.0.0.1] CONNECT in_window=1
@@ -121,30 +120,30 @@ Server log satu baris per event, format konsisten:
 
 Event yang dicatat: `CONNECT`, `WRONG`, `RATE_LIMITED`, `TIMEOUT`, `EXIT`, `DISCONNECT`, `SOLVED`.
 
-**Isi jawaban tidak pernah di-log** — hanya nomor soal & counter, jadi log aman untuk di-share ke admin lain tanpa membocorkan answer key.
+**Isi jawaban tidak pernah di-log** — hanya nomor soal & counter. Log aman dibagi ke admin lain tanpa membocorkan answer key.
 
-### Snippet untuk monitoring
+### Snippet monitoring
 
 ```bash
 # Top IP berdasarkan jumlah jawaban salah
 docker compose logs challenge | grep WRONG | awk '{print $3}' | sort | uniq -c | sort -rn | head
 
-# IP yang paling sering kena rate limit (BF agresif)
+# IP yang paling sering kena rate limit
 docker compose logs challenge | grep RATE_LIMITED | awk '{print $3}' | sort | uniq -c | sort -rn | head
 
 # Audit semua aktivitas dari satu IP
 docker compose logs challenge | grep '\[10.0.0.1\]'
 
-# Berapa peserta yang sudah solve
+# Jumlah peserta yang sudah solve
 docker compose logs challenge | grep SOLVED | awk '{print $3}' | sort -u | wc -l
 ```
 
 ### Tuning rate limiter
 
-Default `10 conn / 60s` cukup longgar untuk peserta legit yang salah beberapa kali tapi langsung throttle script BF.
+Default `10 conn / 60s` cukup longgar untuk peserta legit yang salah beberapa kali tapi langsung throttle script brute-force.
 
-- Pertanyaan banyak / format ambigu → naikkan `CTF_RATE_LIMIT` (mis. `20`)
-- Challenge sangat pendek / butuh proteksi ketat → turunkan (`CTF_RATE_LIMIT=5`)
+- Pertanyaan banyak / format ambigu → naikkan `CTF_RATE_LIMIT`
+- Challenge pendek / butuh proteksi ketat → turunkan
 - Mau cooldown lebih lama setelah burst → naikkan `CTF_RATE_WINDOW`
 
 ## Run Tanpa Docker
@@ -156,31 +155,25 @@ export CTF_FLAG="PorosCTF{test_flag}"
 python3 server.py
 ```
 
-Atau pakai `.env` dengan `set -a; source .env; set +a; python3 server.py`.
+Atau lewat `.env`:
+
+```bash
+set -a && source .env && set +a
+python3 server.py
+```
 
 ## Customization
 
 - **Banner**: edit konstanta `BANNER` di `server.py`
-- **Pesan wrong/correct**: edit string di `Handler.handle()`
-- **Validasi jawaban lebih longgar** (mis. allow trailing punctuation): tweak pembandingan di `if answer.lower() != q["answer"].lower():`
-- **Logging tujuan**: secara default ke stdout, redirect via `docker compose logs` atau mount volume + redirect
+- **Pesan correct/wrong**: edit string di `Handler.handle()`
+- **Validasi jawaban lebih longgar** (mis. allow alternatif): tweak pembandingan di blok `if answer.lower() != q["answer"].lower():`
 
-## Security Notes
+## Catatan Keamanan
 
-- Container jalan sebagai user `ctf` (non-root) — mitigasi kalau ada RCE bug di Python stdlib.
-- Pakai bridge networking default + port mapping (`${CTF_PORT}:${CTF_PORT}`), bukan host mode. Trade off vs host mode: ada Docker proxy overhead (negligible), tapi container ter-isolasi dan port muncul di `docker ps`.
-- **Jangan commit `.env`** — sudah di `.gitignore`. Flag asli hanya di `.env` lokal.
-
-## Troubleshooting
-
-| Gejala | Kemungkinan & Solusi |
-|--------|----------------------|
-| `[!] CTF_FLAG env var is required` | `.env` belum di-buat atau `CTF_FLAG` kosong. `cp .env.example .env` dan isi. |
-| `Address already in use` saat start | Port `CTF_PORT` sudah dipakai proses lain. Ganti port di `.env` atau matikan proses yang konflik. |
-| `pull access denied for ...` warning | Sudah fixed di compose terbaru (tidak ada `image:` directive). Update template. |
-| `NanoCPUs can not be set` | Kernel host tidak support CFS scheduler (umum di WSL2). Pastikan compose tidak ada `deploy.resources` (sudah dihapus di template). |
-| Peserta complain "ke-disconnect terus" | Cek rate limiter — mungkin terlalu ketat. Naikkan `CTF_RATE_LIMIT`. |
+- Container jalan sebagai user `ctf` (non-root)
+- File `.env` (berisi flag asli) di-gitignore — jangan commit
+- `.env.example` di-commit sebagai template — aman untuk di-share
 
 ## Lisensi
 
-Bebas dipakai & dimodifikasi untuk event CTF, kelas, workshop, dll. Atribusi opsional.
+Bebas digunakan & dimodifikasi untuk event CTF, kelas, workshop, dll.

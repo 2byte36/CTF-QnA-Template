@@ -2,6 +2,7 @@
 import json
 import os
 import socket
+import struct
 import time
 from collections import deque
 from datetime import datetime
@@ -92,8 +93,21 @@ def _allow_connection(ip):
 
 class Handler(socketserver.BaseRequestHandler):
     def _close(self):
+        # Flush pending writes so the last message lands at the client,
+        # then abort with RST. Plain FIN doesn't force clients like
+        # netcat-openbsd (interactive mode) to exit; RST does.
         try:
-            self.request.shutdown(socket.SHUT_RDWR)
+            self.request.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+        try:
+            self.request.setsockopt(
+                socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)
+            )
+        except OSError:
+            pass
+        try:
+            self.request.close()
         except OSError:
             pass
 
