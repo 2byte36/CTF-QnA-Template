@@ -14,7 +14,11 @@ Template TCP server untuk challenge CTF kategori forensik berbasis Q&A. Peserta 
 ## Quick Start
 
 ```bash
-# 1. Edit qna.json dan ganti CTF_FLAG di docker-compose.yml
+# 1. Siapkan config
+cp .env.example .env
+# edit .env: minimal ganti CTF_FLAG
+# edit qna.json: ganti pertanyaan & jawaban
+
 # 2. Build & run
 docker compose up -d --build
 
@@ -24,6 +28,8 @@ nc localhost 3636
 # 4. Log
 docker compose logs -f challenge
 ```
+
+`.env` di-gitignore, jadi flag asli aman tidak ke-commit. `.env.example` ada di repo sebagai template.
 
 ## Environment Variables
 
