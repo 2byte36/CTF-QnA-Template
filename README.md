@@ -64,7 +64,7 @@ Stop: `docker compose down`.
 |-----|---------|-------|------------|
 | `CTF_FLAG` | — | ✅ | Flag yang dikirim saat peserta menyelesaikan semua soal |
 | `CTF_HOST` | `0.0.0.0` | | Bind address |
-| `CTF_PORT` | `3636` | | Bind port di host (container memakai host networking) |
+| `CTF_PORT` | `3636` | | Bind port (host & container, same value) |
 | `CTF_QNA_FILE` | `qna.json` | | Path ke file pertanyaan |
 | `CTF_TIMEOUT` | *(kosong)* | | Idle timeout per recv dalam detik. Kosong = no timeout. |
 | `CTF_RATE_LIMIT` | `10` | | Max koneksi per IP dalam satu window |

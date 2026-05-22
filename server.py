@@ -2,7 +2,6 @@
 import json
 import os
 import socket
-import struct
 import time
 from collections import deque
 from datetime import datetime
@@ -92,22 +91,6 @@ def _allow_connection(ip):
 
 
 class Handler(socketserver.BaseRequestHandler):
-    def _close(self):
-        # Let the last message reach the client and nc flush it to the
-        # terminal before we abort. Then RST so clients that ignore plain
-        # FIN (netcat-openbsd in interactive mode) bail immediately.
-        time.sleep(1.0)
-        try:
-            self.request.setsockopt(
-                socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)
-            )
-        except OSError:
-            pass
-        try:
-            self.request.close()
-        except OSError:
-            pass
-
     def handle(self):
         ip = self.client_address[0]
 
@@ -122,7 +105,6 @@ class Handler(socketserver.BaseRequestHandler):
                 )
             except Exception:
                 pass
-            self._close()
             return
 
         if TIMEOUT is not None:
@@ -159,23 +141,19 @@ class Handler(socketserver.BaseRequestHandler):
                     self.request.sendall(b"\n[!] Connection timed out.\n")
                 except Exception:
                     pass
-                self._close()
                 return
             except Exception:
                 _log(ip, "DISCONNECT", q=q["num"])
-                self._close()
                 return
 
             if not data:
                 _log(ip, "DISCONNECT", q=q["num"], reason="eof")
-                self._close()
                 return
 
             try:
                 answer = data.decode(errors="replace").strip()
             except Exception:
                 _log(ip, "DISCONNECT", q=q["num"], reason="decode")
-                self._close()
                 return
 
             if answer.lower() == "exit":
@@ -184,7 +162,6 @@ class Handler(socketserver.BaseRequestHandler):
                     self.request.sendall(b"\n[!] Goodbye, investigator.\n")
                 except Exception:
                     pass
-                self._close()
                 return
 
             if answer.lower() != q["answer"].lower():
@@ -196,14 +173,12 @@ class Handler(socketserver.BaseRequestHandler):
                     self.request.sendall(b"[-] Wrong answer! Investigation failed.\n")
                 except Exception:
                     pass
-                self._close()
                 return
 
             try:
                 self.request.sendall(b"[+] Correct!\n\n")
             except Exception:
                 _log(ip, "DISCONNECT", q=q["num"], reason="send_fail")
-                self._close()
                 return
 
         _log(ip, "SOLVED")
@@ -211,7 +186,6 @@ class Handler(socketserver.BaseRequestHandler):
             self.request.sendall(f"\n  FLAG: {FLAG}\n\n".encode())
         except Exception:
             pass
-        self._close()
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
