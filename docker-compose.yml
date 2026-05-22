@@ -2,7 +2,6 @@ services:
   challenge:
     build: .
     restart: unless-stopped
-    ports:
-      - "${CTF_PORT:-3636}:${CTF_PORT:-3636}"
+    network_mode: host
     env_file:
       - .env
