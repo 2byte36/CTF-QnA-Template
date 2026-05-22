@@ -1,0 +1,20 @@
+services:
+  challenge:
+    build: .
+    image: poros-foren-chall
+    container_name: poros-foren-chall
+    restart: unless-stopped
+    ports:
+      - "3636:3636"
+    environment:
+      CTF_HOST: 0.0.0.0
+      CTF_PORT: 3636
+      CTF_FLAG: "PorosCTF{change_me_before_deploy}"
+      CTF_TIMEOUT: ""
+      CTF_RATE_LIMIT: "10"
+      CTF_RATE_WINDOW: "60"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M

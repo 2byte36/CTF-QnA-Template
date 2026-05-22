@@ -25,10 +25,43 @@ BANNER = """
 """
 
 QNA_PATH = Path(os.getenv("CTF_QNA_FILE", "qna.json"))
-with QNA_PATH.open() as f:
-    QUESTIONS = json.load(f)
 
-FLAG = "PorosCTF{7bh_ini_ch411_d4p37_in5pir45i_k4r3n4_1i47_m0du1_pr4k7ikum_KI_TIF_73rim4k45ih_IC33N}"
+
+def _load_questions(path: Path):
+    try:
+        with path.open() as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        raise SystemExit(f"[!] QnA file not found: {path}")
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"[!] Invalid JSON in {path}: {e}")
+
+    if not isinstance(data, list) or not data:
+        raise SystemExit(f"[!] {path} must be a non-empty JSON array")
+
+    required = {"num": int, "question": str, "format": str, "answer": str}
+    seen_nums = set()
+    for i, q in enumerate(data):
+        if not isinstance(q, dict):
+            raise SystemExit(f"[!] {path}[{i}] must be an object")
+        for key, typ in required.items():
+            if key not in q:
+                raise SystemExit(f"[!] {path}[{i}] missing key '{key}'")
+            if not isinstance(q[key], typ):
+                raise SystemExit(
+                    f"[!] {path}[{i}].{key} must be {typ.__name__}, got {type(q[key]).__name__}"
+                )
+        if q["num"] in seen_nums:
+            raise SystemExit(f"[!] {path}[{i}] duplicate num={q['num']}")
+        seen_nums.add(q["num"])
+    return data
+
+
+QUESTIONS = _load_questions(QNA_PATH)
+
+FLAG = os.getenv("CTF_FLAG")
+if not FLAG:
+    raise SystemExit("[!] CTF_FLAG env var is required")
 
 
 _state_lock = Lock()
