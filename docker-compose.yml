@@ -1,17 +1,7 @@
 services:
   challenge:
     build: .
-    image: poros-foren-chall
-    container_name: poros-foren-chall
     restart: unless-stopped
     network_mode: host
-    environment:
-      CTF_HOST: 0.0.0.0
-      CTF_PORT: 3636
     env_file:
       - .env
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 128M

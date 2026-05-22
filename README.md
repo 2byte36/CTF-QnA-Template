@@ -33,17 +33,12 @@ docker compose logs -f challenge
 
 ## Environment Variables
 
-### Network (atur di `docker-compose.yml` → `environment:`)
+Semua di-set lewat `.env` (lihat `.env.example`).
 
 | Var | Default | Keterangan |
 |-----|---------|------------|
 | `CTF_HOST` | `0.0.0.0` | Bind address |
 | `CTF_PORT` | `3636` | Bind port — karena `network_mode: host`, port ini langsung bind di host (no port mapping) |
-
-### Challenge config (atur di `.env`)
-
-| Var | Default | Keterangan |
-|-----|---------|------------|
 | `CTF_FLAG` | **required** | Flag yang dikirim kalau peserta solve. Server crash kalau tidak di-set. |
 | `CTF_QNA_FILE` | `qna.json` | Path ke file QnA |
 | `CTF_TIMEOUT` | *(empty)* | Idle timeout per recv (detik). Kosong = no timeout. |
