@@ -64,8 +64,8 @@ Stop: `docker compose down`.
 | Var | Default | Wajib? | Keterangan |
 |-----|---------|--------|------------|
 | `CTF_FLAG` | — | ✅ | Flag yang dikirim saat solve. Server refuse start kalau kosong. |
-| `CTF_HOST` | `0.0.0.0` | | Bind address |
-| `CTF_PORT` | `3636` | | Bind port (langsung di host karena `network_mode: host`) |
+| `CTF_HOST` | `0.0.0.0` | | Bind address di dalam container |
+| `CTF_PORT` | `3636` | | Bind port. Compose otomatis publish `host:container` dengan nilai sama. |
 | `CTF_QNA_FILE` | `qna.json` | | Path ke file pertanyaan |
 | `CTF_TIMEOUT` | *(kosong)* | | Idle timeout per recv dalam detik. Kosong = no timeout. |
 | `CTF_RATE_LIMIT` | `10` | | Max koneksi per IP dalam satu window |
@@ -167,8 +167,8 @@ Atau pakai `.env` dengan `set -a; source .env; set +a; python3 server.py`.
 
 ## Security Notes
 
-- `network_mode: host` = container share network stack host (no isolation). Untuk Q&A server simple ini OK karena tidak ada shell escape. Kalau challenge punya komponen exploit-able, ganti ke `bridge` + `ports: "3636:3636"`.
 - Container jalan sebagai user `ctf` (non-root) — mitigasi kalau ada RCE bug di Python stdlib.
+- Pakai bridge networking default + port mapping (`${CTF_PORT}:${CTF_PORT}`), bukan host mode. Trade off vs host mode: ada Docker proxy overhead (negligible), tapi container ter-isolasi dan port muncul di `docker ps`.
 - **Jangan commit `.env`** — sudah di `.gitignore`. Flag asli hanya di `.env` lokal.
 
 ## Troubleshooting

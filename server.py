@@ -91,6 +91,12 @@ def _allow_connection(ip):
 
 
 class Handler(socketserver.BaseRequestHandler):
+    def _close(self):
+        try:
+            self.request.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
     def handle(self):
         ip = self.client_address[0]
 
@@ -105,6 +111,7 @@ class Handler(socketserver.BaseRequestHandler):
                 )
             except Exception:
                 pass
+            self._close()
             return
 
         if TIMEOUT is not None:
@@ -136,19 +143,23 @@ class Handler(socketserver.BaseRequestHandler):
                     self.request.sendall(b"\n[!] Connection timed out.\n")
                 except Exception:
                     pass
+                self._close()
                 return
             except Exception:
                 _log(ip, "DISCONNECT", q=q["num"])
+                self._close()
                 return
 
             if not data:
                 _log(ip, "DISCONNECT", q=q["num"], reason="eof")
+                self._close()
                 return
 
             try:
                 answer = data.decode(errors="replace").strip()
             except Exception:
                 _log(ip, "DISCONNECT", q=q["num"], reason="decode")
+                self._close()
                 return
 
             if answer.lower() == "exit":
@@ -157,6 +168,7 @@ class Handler(socketserver.BaseRequestHandler):
                     self.request.sendall(b"\n[!] Goodbye, investigator.\n")
                 except Exception:
                     pass
+                self._close()
                 return
 
             if answer.lower() != q["answer"].lower():
@@ -168,12 +180,14 @@ class Handler(socketserver.BaseRequestHandler):
                     self.request.sendall(b"[-] Wrong answer! Investigation failed.\n")
                 except Exception:
                     pass
+                self._close()
                 return
 
             try:
                 self.request.sendall(b"[+] Correct!\n\n")
             except Exception:
                 _log(ip, "DISCONNECT", q=q["num"], reason="send_fail")
+                self._close()
                 return
 
         _log(ip, "SOLVED")
@@ -181,6 +195,7 @@ class Handler(socketserver.BaseRequestHandler):
             self.request.sendall(f"\n  FLAG: {FLAG}\n\n".encode())
         except Exception:
             pass
+        self._close()
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
