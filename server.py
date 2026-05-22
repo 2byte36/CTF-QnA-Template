@@ -93,13 +93,10 @@ def _allow_connection(ip):
 
 class Handler(socketserver.BaseRequestHandler):
     def _close(self):
-        # Flush pending writes so the last message lands at the client,
-        # then abort with RST. Plain FIN doesn't force clients like
-        # netcat-openbsd (interactive mode) to exit; RST does.
-        try:
-            self.request.shutdown(socket.SHUT_WR)
-        except OSError:
-            pass
+        # Let the last message reach the client and nc flush it to the
+        # terminal before we abort. Then RST so clients that ignore plain
+        # FIN (netcat-openbsd in interactive mode) bail immediately.
+        time.sleep(1.0)
         try:
             self.request.setsockopt(
                 socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)
