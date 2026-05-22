@@ -128,6 +128,11 @@ class Handler(socketserver.BaseRequestHandler):
         if TIMEOUT is not None:
             self.request.settimeout(TIMEOUT)
 
+        # Line-buffered reader so a single recv that contains multiple
+        # client lines (e.g. a fast pwntools batch) gets split correctly
+        # — one line per question, leftover bytes stay buffered.
+        rfile = self.request.makefile("rb", buffering=4096)
+
         _log(ip, "CONNECT", in_window=in_window + 1)
 
         try:
@@ -147,7 +152,7 @@ class Handler(socketserver.BaseRequestHandler):
                     f"---------------------------------------------------------\n"
                     f">>> Answer: ".encode()
                 )
-                data = self.request.recv(4096)
+                data = rfile.readline(4096)
             except socket.timeout:
                 _log(ip, "TIMEOUT", q=q["num"])
                 try:
